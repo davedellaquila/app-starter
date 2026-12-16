@@ -122,7 +122,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="buddy-admin.js?v=1"></script>
 <script>
-var BUILD = '20261216.2359';
+var BUILD = '20261217.0001';
 
 /* ════════════════════════════════════════════════════════════════════
    ★ FIREBASE CONFIG — paste your project's web config here.
@@ -328,6 +328,16 @@ document.getElementById('q-clr').addEventListener('click', function () {
   this.classList.remove('show');
   qEl.focus();
   render();
+});
+/* Cmd-F (macOS) / Ctrl-F (Windows) focuses the text filter instead of
+   the browser's native find — fleet standing rule (Dave, 2026-12-16).
+   Every app with a text filter carries this handler. */
+document.addEventListener('keydown', function (e) {
+  if ((e.metaKey || e.ctrlKey) && (e.key === 'f' || e.key === 'F')) {
+    e.preventDefault();
+    qEl.focus();
+    qEl.select();
+  }
 });
 /* pills: tapping the selected pill again deselects it → All reselects */
 document.getElementById('pills-category').addEventListener('click', function (e) {

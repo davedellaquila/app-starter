@@ -25,7 +25,8 @@ config.
 Inherited standards, already wired: favicon set + link tags ·
 self-update check (BUILD stamp, bumped on every sync) · theme-aware
 (light/dark) styling · search at ≥16px with a bordered-circle ✕ that
-clears only the search · pill filters with faceted counts where
+clears only the search · **Cmd-F / Ctrl-F focuses the text filter**
+(instead of the browser's native find) · pill filters with faceted counts where
 deselecting a pill reselects that group's **All** pill · "Showing X
 of Y" · empty states that name the blocker with a one-tap escape.
 
