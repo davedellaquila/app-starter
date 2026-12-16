@@ -1,0 +1,52 @@
+rules_version = '2';
+
+// App Starter — starter Firestore rules.
+// Deploy (from your Mac, in this repo's folder):
+//   firebase deploy --project YOUR-PROJECT-ID --only firestore:rules
+// The .firebaserc in this repo pins the project too — replace its
+// placeholder once and the --project flag becomes belt-and-braces.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // THE Dave-admin check — defined once here, reusable by every
+    // collection below (adopt with one line, e.g. `allow delete: if
+    // isAdmin();`). The email is the single named value: if Dave's
+    // Google sign-in ever presents a different email, change it here
+    // (and its page-side twin, DEFAULT_ADMIN_EMAIL in buddy-admin.js)
+    // and redeploy.
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'dave@dellaquila.com';
+    }
+
+    // A record is publicly visible when it is published and not
+    // soft-deleted. Records always carry deleted_at (null until
+    // soft-deleted) so queries can filter on it.
+    function isLive(d) {
+      return d.status == 'published' && d.deleted_at == null;
+    }
+
+    // ── Worked example collection ──────────────────────────────────
+    // Rename `items` to your app's collection (and COLLECTION in
+    // index.html to match). Copy the block per collection.
+    match /items/{itemId} {
+      // Public reads: live records only. Because rules are not
+      // filters, the app's public list query must scope itself with
+      // where('status','==','published') + where('deleted_at','==',
+      // null) — the data layer in index.html already does. The admin
+      // reads everything (drafts + soft-deleted included).
+      allow read: if isAdmin() || isLive(resource.data);
+
+      // Writes: any signed-in user may create/update (soft-delete is
+      // an update that stamps deleted_at). Tighten to isAdmin() if
+      // only Dave should write. Hard delete is admin-only.
+      allow create, update: if signedIn();
+      allow delete: if isAdmin();
+    }
+  }
+}

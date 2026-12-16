@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App Starter — a Buddy-system app skeleton</title>
+<meta name="description" content="A copyable starter for Dave's app ideas: fleet-standard shell, optional Firestore database, BuddyAdmin sign-in built in.">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<style>
+  :root{
+    --bg:#f4f1e8; --surface:#fffdf7; --ink:#22271f; --dim:#6d7263; --accent:#2e5c3e;
+    --accent-soft:#e3ead9; --border:#ddd5c0; --border-strong:#b9ae8f; --gold:#8a6d2f;
+    --danger:#a33b2e;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#141713; --surface:#1e211c; --ink:#e9e7db; --dim:#a3a693; --accent:#9cc4a5;
+           --accent-soft:#2c362c; --border:#3a3e35; --border-strong:#585d4f; --gold:#c9a959;
+           --danger:#e08a7d; color-scheme: dark; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       -webkit-font-smoothing:antialiased}
+  .wrap{max-width:880px;margin:0 auto;padding:26px 16px 40px}
+  header.top{text-align:center;border-bottom:3px double var(--border-strong);padding-bottom:14px}
+  header.top .mark{font-size:34px;line-height:1}
+  header.top h1{font-family:Georgia,"Times New Roman",serif;font-size:31px;margin:6px 0 2px;letter-spacing:.01em}
+  header.top .tag{color:var(--dim);font-size:14px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;
+        padding:14px 16px;margin-top:14px;box-shadow:0 1px 4px rgba(30,30,20,.06)}
+  /* toolbar */
+  .searchrow{position:relative}
+  .searchrow input{width:100%;font-size:16px;padding:11px 40px 11px 14px;border:1px solid var(--border-strong);
+                   border-radius:999px;background:var(--bg);color:var(--ink)}
+  .searchrow .clr{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:26px;height:26px;
+                  border-radius:50%;border:1.5px solid var(--border-strong);background:var(--surface);
+                  color:var(--dim);font-size:14px;line-height:1;display:none;cursor:pointer;padding:0}
+  .searchrow .clr.show{display:block}
+  .group{margin-top:12px}
+  .glbl{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);margin-bottom:6px}
+  .pills{display:flex;flex-wrap:wrap;gap:7px}
+  .pill{border:1.5px solid var(--border-strong);background:var(--surface);color:var(--ink);border-radius:999px;
+        padding:7px 13px;font-size:13.5px;font-weight:600;cursor:pointer;min-height:36px}
+  .pill .n{color:var(--dim);font-weight:600;margin-left:4px}
+  .pill.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .pill.on .n{color:rgba(255,255,255,.75)}
+  .pill.zero{opacity:.55}
+  .showing{margin-top:12px;font-size:13px;color:var(--dim)}
+  .showing button{background:none;border:none;color:var(--accent);font-weight:700;cursor:pointer;font-size:13px;padding:0}
+  /* list */
+  .item h2{font-family:Georgia,"Times New Roman",serif;font-size:19px;margin:0 0 3px}
+  .item .meta{font-size:12.5px;color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+  .item .meta .draft{color:var(--danger)}
+  .item p{margin:5px 0 0;font-size:14.5px;line-height:1.5}
+  .item .del{float:right;background:none;border:1px solid var(--border-strong);color:var(--danger);
+             border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700;cursor:pointer}
+  .empty{text-align:center;color:var(--dim);padding:26px 10px;font-size:14.5px;line-height:1.6}
+  .empty button{background:var(--accent);color:#fff;border:none;border-radius:999px;padding:9px 18px;
+                font-size:14px;font-weight:700;cursor:pointer;margin-top:8px}
+  /* admin */
+  .organizer{margin-top:16px;text-align:center;font-size:13px;color:var(--dim)}
+  .organizer button{background:none;border:1px solid var(--border-strong);color:var(--dim);border-radius:999px;
+                    padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer;margin-left:8px;min-height:36px}
+  .adminbar{margin-top:14px;text-align:center}
+  .adminbar button{background:var(--accent);color:#fff;border:none;border-radius:999px;padding:10px 18px;
+                   font-size:14px;font-weight:700;cursor:pointer}
+  .notice{display:none;margin-top:14px;background:var(--accent-soft);border:1px solid var(--border-strong);
+          border-radius:10px;padding:10px 14px;font-size:14px;text-align:center}
+  .notice.show{display:block}
+  .foot{margin-top:22px;border-top:1px solid var(--border);padding-top:12px;text-align:center;
+        color:var(--dim);font-size:12.5px;line-height:1.6}
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="mark">🧩</div>
+    <h1>App Starter</h1>
+    <div class="tag">A Buddy-system app skeleton — rename it, brand it, make it yours.</div>
+  </header>
+
+  <div class="notice" id="notice" role="status"></div>
+
+  <div class="card">
+    <div class="searchrow">
+      <input type="text" id="q" placeholder="Search items…" autocomplete="off">
+      <button type="button" class="clr" id="q-clr" aria-label="Clear search">✕</button>
+    </div>
+    <div class="group">
+      <div class="glbl">Category</div>
+      <div class="pills" id="pills-category"></div>
+    </div>
+    <div class="showing" id="showing"></div>
+  </div>
+
+  <div id="list"></div>
+  <div class="empty card hidden" id="empty"></div>
+
+  <div class="adminbar" id="adminbar" data-ba-admin style="display:none">
+    <button type="button" id="add-btn">＋ Add a sample item</button>
+  </div>
+
+  <div class="organizer" id="organizer">
+    <span id="auth-state" data-ba-state>Organizer?</span>
+    <button type="button" id="auth-btn" data-ba-auth>Sign in with Google</button>
+  </div>
+
+  <div class="foot">
+    <span id="mode-note">Starting up…</span><br>
+    Built on the App Starter skeleton · Buddy System
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="buddy-admin.js?v=1"></script>
+<script>
+var BUILD = '20261216.2359';
+
+/* ════════════════════════════════════════════════════════════════════
+   ★ FIREBASE CONFIG — paste your project's web config here.
+   Leave every value '' to run in DEMO MODE (data lives in this
+   browser only — the same shell serves no-database apps).
+   Get it from: Firebase Console → Project settings → Your apps →
+   Web app. These values are public client identifiers; the real
+   protection is firestore.rules. Spin-up: see README.md.
+   ════════════════════════════════════════════════════════════════════ */
+var FIREBASE_CONFIG = { apiKey: '', authDomain: '', projectId: '', appId: '' };
+var COLLECTION = 'items';
+var APP_KEY = 'appStarter.v1';   // localStorage key (demo mode + ui state)
+
+/* ---------------- categories (the app's fixed taxonomy) ---------------- */
+var CATEGORIES = ['guide', 'project', 'idea'];
+var CATEGORY_LABEL = { guide: 'Guide', project: 'Project', idea: 'Idea' };
+
+/* ---------------- demo seed (used only in demo mode) ---------------- */
+var DEMO_ITEMS = [
+  { id: 'demo-1', title: 'Welcome to your new app', category: 'guide', status: 'published', deleted_at: null,
+    body: 'This list is demo data. Search it, filter it, and — once you sign in as admin — add and remove items to feel the data layer work.' },
+  { id: 'demo-2', title: 'Wire up Firestore when you are ready', category: 'guide', status: 'published', deleted_at: null,
+    body: 'Paste your Firebase config into the marked block in index.html, deploy firestore.rules, and this same page goes live. Until then it runs in demo mode.' },
+  { id: 'demo-3', title: 'A project-shaped sample', category: 'project', status: 'published', deleted_at: null,
+    body: 'Records carry a category, a status (published or draft), and soft-delete via deleted_at — the fleet conventions, ready to reshape.' },
+  { id: 'demo-4', title: 'A draft only the admin sees', category: 'project', status: 'draft', deleted_at: null,
+    body: 'Drafts are hidden from the public list by the data layer and the rules. Sign in as Dave to see this card.' },
+  { id: 'demo-5', title: 'An idea-shaped sample', category: 'idea', status: 'published', deleted_at: null,
+    body: 'Rename the categories in CATEGORIES / CATEGORY_LABEL to whatever your app sorts by.' },
+  { id: 'demo-6', title: 'Brand it last', category: 'idea', status: 'published', deleted_at: null,
+    body: 'Title, emoji, favicon set, colors — the checklist in README.md walks the whole spin-up in order.' }
+];
+
+/* ════════════════════════════════════════════════════════════════════
+   DATA LAYER — one wrapper, two adapters.
+   Contract: list() resolves the items the CURRENT viewer may see
+   (public: published + not deleted · admin: everything), add /
+   update / remove(soft-delete) return promises. Records:
+   { id, title, category, status, body, created_at, updated_at,
+     deleted_at } — deleted_at stays null until soft-deleted.
+   ════════════════════════════════════════════════════════════════════ */
+function configReady() {
+  return !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId && FIREBASE_CONFIG.appId);
+}
+var DB = {
+  mode: 'demo',
+  _db: null,
+  init: function () {
+    if (configReady() && typeof firebase !== 'undefined') {
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        DB._db = firebase.firestore();
+        DB.mode = 'live';
+      } catch (e) { DB.mode = 'demo'; }
+    }
+    return Promise.resolve(DB.mode);
+  },
+  _demoLoad: function () {
+    try {
+      var raw = localStorage.getItem(APP_KEY + '.items');
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    var seed = DEMO_ITEMS.map(function (d) {
+      var c = Object.assign({}, d);
+      c.created_at = c.updated_at = new Date().toISOString();
+      return c;
+    });
+    DB._demoSave(seed);
+    return seed;
+  },
+  _demoSave: function (items) {
+    try { localStorage.setItem(APP_KEY + '.items', JSON.stringify(items)); } catch (e) {}
+  },
+  list: function (isAdmin) {
+    if (DB.mode === 'live') {
+      var q = DB._db.collection(COLLECTION);
+      if (!isAdmin) q = q.where('status', '==', 'published').where('deleted_at', '==', null);
+      return q.get().then(function (snap) {
+        var out = [];
+        snap.forEach(function (doc) { var d = doc.data(); d.id = doc.id; out.push(d); });
+        return out;
+      });
+    }
+    var items = DB._demoLoad();
+    if (!isAdmin) items = items.filter(function (d) { return d.status === 'published' && !d.deleted_at; });
+    return Promise.resolve(items);
+  },
+  add: function (data) {
+    var now = new Date().toISOString();
+    var rec = Object.assign({ status: 'published', deleted_at: null, created_at: now, updated_at: now }, data);
+    if (DB.mode === 'live') return DB._db.collection(COLLECTION).add(rec).then(function () {});
+    var items = DB._demoLoad();
+    rec.id = 'demo-' + Date.now();
+    items.unshift(rec);
+    DB._demoSave(items);
+    return Promise.resolve();
+  },
+  update: function (id, patch) {
+    patch = Object.assign({}, patch, { updated_at: new Date().toISOString() });
+    if (DB.mode === 'live') return DB._db.collection(COLLECTION).doc(id).update(patch).then(function () {});
+    var items = DB._demoLoad();
+    items.forEach(function (d) { if (d.id === id) Object.assign(d, patch); });
+    DB._demoSave(items);
+    return Promise.resolve();
+  },
+  remove: function (id) {   /* soft-delete: the record stays, stamped */
+    return DB.update(id, { deleted_at: new Date().toISOString() });
+  }
+};
+
+/* ---------------- ui state + rendering ---------------- */
+var filters = { category: 'all', text: '' };
+var ITEMS = [];
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function isAdmin() { return typeof BuddyAdmin !== 'undefined' && BuddyAdmin.isAdmin(); }
+function matchesText(d) {
+  if (!filters.text.trim()) return true;
+  var hay = (d.title + ' ' + (d.body || '') + ' ' + (CATEGORY_LABEL[d.category] || d.category)).toLowerCase();
+  return hay.indexOf(filters.text.trim().toLowerCase()) !== -1;
+}
+function matchesCategory(d) { return filters.category === 'all' || d.category === filters.category; }
+function anyFilter() { return filters.category !== 'all' || !!filters.text.trim(); }
+function showNotice(msg) {
+  var n = document.getElementById('notice');
+  n.textContent = msg;
+  n.classList.add('show');
+  clearTimeout(showNotice._t);
+  showNotice._t = setTimeout(function () { n.classList.remove('show'); }, 6000);
+}
+function renderPills() {
+  var base = ITEMS.filter(matchesText);
+  var html = '';
+  var allN = base.length;
+  html += '<button type="button" class="pill' + (filters.category === 'all' ? ' on' : '') + '" data-cat="all">All<span class="n">' + allN + '</span></button>';
+  CATEGORIES.forEach(function (c) {
+    var n = base.filter(function (d) { return d.category === c; }).length;
+    var exists = ITEMS.some(function (d) { return d.category === c; });
+    if (exists) html += '<button type="button" class="pill' + (filters.category === c ? ' on' : '') + (n === 0 ? ' zero' : '') + '" data-cat="' + c + '">' + esc(CATEGORY_LABEL[c] || c) + '<span class="n">' + n + '</span></button>';
+  });
+  document.getElementById('pills-category').innerHTML = html;
+}
+function render() {
+  renderPills();
+  var visible = ITEMS.filter(function (d) { return matchesText(d) && matchesCategory(d); });
+  document.getElementById('showing').innerHTML =
+    'Showing <strong>' + visible.length + '</strong> of ' + ITEMS.length + ' items' +
+    (anyFilter() ? ' · <button type="button" id="show-all">Show everything</button>' : '');
+  var sa = document.getElementById('show-all');
+  if (sa) sa.addEventListener('click', clearFilters);
+  var list = document.getElementById('list');
+  list.innerHTML = visible.map(function (d) {
+    return '<div class="card item">' +
+      (isAdmin() ? '<button type="button" class="del" data-del="' + esc(d.id) + '">Delete</button>' : '') +
+      '<div class="meta">' + esc(CATEGORY_LABEL[d.category] || d.category) +
+        (d.status !== 'published' ? ' · <span class="draft">' + esc(d.status) + '</span>' : '') +
+        (d.deleted_at ? ' · <span class="draft">deleted</span>' : '') + '</div>' +
+      '<h2>' + esc(d.title) + '</h2>' +
+      (d.body ? '<p>' + esc(d.body) + '</p>' : '') +
+      '</div>';
+  }).join('');
+  list.querySelectorAll('[data-del]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      DB.remove(b.getAttribute('data-del')).then(refresh).then(function () { showNotice('Item soft-deleted — it is stamped deleted_at and hidden from the public list.'); });
+    });
+  });
+  var empty = document.getElementById('empty');
+  if (!visible.length) {
+    empty.classList.remove('hidden');
+    empty.innerHTML = ITEMS.length === 0
+      ? 'Nothing here yet.'
+      : 'No items match' + (filters.text.trim() ? ' the search “' + esc(filters.text.trim()) + '”' : '') +
+        (filters.category !== 'all' ? ' in ' + esc(CATEGORY_LABEL[filters.category] || filters.category) : '') +
+        '.<br><button type="button" id="empty-clear">Show everything</button>';
+    var ec = document.getElementById('empty-clear');
+    if (ec) ec.addEventListener('click', clearFilters);
+  } else {
+    empty.classList.add('hidden');
+  }
+}
+function clearFilters() {
+  filters = { category: 'all', text: '' };
+  var q = document.getElementById('q');
+  q.value = '';
+  document.getElementById('q-clr').classList.remove('show');
+  render();
+}
+function refresh() { return DB.list(isAdmin()).then(function (items) { ITEMS = items; render(); }); }
+
+/* search: ✕ clears ONLY the search text; typing never scrolls */
+var qEl = document.getElementById('q');
+qEl.addEventListener('input', function () {
+  filters.text = qEl.value;
+  document.getElementById('q-clr').classList.toggle('show', !!qEl.value);
+  render();
+});
+document.getElementById('q-clr').addEventListener('click', function () {
+  qEl.value = '';
+  filters.text = '';
+  this.classList.remove('show');
+  qEl.focus();
+  render();
+});
+/* pills: tapping the selected pill again deselects it → All reselects */
+document.getElementById('pills-category').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-cat]');
+  if (!b) return;
+  var v = b.getAttribute('data-cat');
+  filters.category = (v === 'all' || filters.category === v) ? 'all' : v;
+  render();
+});
+document.getElementById('add-btn').addEventListener('click', function () {
+  var n = ITEMS.length + 1;
+  DB.add({ title: 'Admin-added item #' + n, category: CATEGORIES[n % CATEGORIES.length], body: 'Added from the admin bar via DB.add() — the write path works the same in demo and live modes.' })
+    .then(refresh).then(function () { showNotice('Item added via DB.add().'); });
+});
+
+/* ---------------- boot: data layer, then admin ---------------- */
+DB.init().then(function (mode) {
+  document.getElementById('mode-note').textContent = mode === 'live'
+    ? 'Live mode — data from Firestore (' + FIREBASE_CONFIG.projectId + ').'
+    : 'Demo mode — no Firebase config yet, so data lives in this browser only. See README.md to go live.';
+  if (mode === 'live' && typeof BuddyAdmin !== 'undefined') {
+    BuddyAdmin.init({
+      config: FIREBASE_CONFIG,
+      onChange: function () { refresh(); },
+      onError: function (err) { showNotice('Sign-in didn’t complete (' + (err && err.code ? err.code : 'unknown error') + ').'); },
+      onUnavailable: function () {
+        document.getElementById('auth-state').textContent = 'Organizer sign-in is unavailable offline.';
+        document.getElementById('auth-btn').classList.add('hidden');
+      }
+    });
+  } else {
+    document.getElementById('auth-state').textContent = mode === 'live' ? 'Organizer?' : 'Sign-in activates with your Firebase config.';
+    if (mode !== 'live') document.getElementById('auth-btn').classList.add('hidden');
+  }
+  refresh();
+});
+
+/* ---------------- self-update check ----------------
+   The page carries its BUILD stamp; on load and on returning to the
+   foreground it fetches version.txt with a no-store request and, if
+   the served stamp is newer, reloads ONCE via a cache-busted URL.
+   Every ship bumps BOTH stamps (BUILD here + version.txt). */
+(function () {
+  function check() {
+    fetch('version.txt', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+      var served = (t || '').trim();
+      if (served && served !== BUILD && !sessionStorage.getItem('appStarterReloadedFor')) {
+        sessionStorage.setItem('appStarterReloadedFor', served);
+        var u = new URL(window.location.href);
+        u.searchParams.set('v', served);
+        window.location.replace(u.toString());
+      }
+    }).catch(function () {});
+  }
+  check();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+})();
+</script>
+</body>
+</html>
