@@ -56,8 +56,8 @@
   .item .meta{font-size:12.5px;color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
   .item .meta .draft{color:var(--danger)}
   .item p{margin:5px 0 0;font-size:14.5px;line-height:1.5}
-  .item .del{float:right;background:none;border:1px solid var(--border-strong);color:var(--danger);
-             border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700;cursor:pointer}
+  .item{cursor:pointer}
+  .item .more{color:var(--accent);font-weight:700;font-size:13px;white-space:nowrap}
   .empty{text-align:center;color:var(--dim);padding:26px 10px;font-size:14.5px;line-height:1.6}
   .empty button{background:var(--accent);color:#fff;border:none;border-radius:999px;padding:9px 18px;
                 font-size:14px;font-weight:700;cursor:pointer;margin-top:8px}
@@ -68,6 +68,24 @@
   .adminbar{margin-top:14px;text-align:center}
   .adminbar button{background:var(--accent);color:#fff;border:none;border-radius:999px;padding:10px 18px;
                    font-size:14px;font-weight:700;cursor:pointer}
+  /* detail view */
+  .backbtn{background:none;border:1px solid var(--border-strong);color:var(--accent);border-radius:999px;
+           padding:8px 15px;font-size:13.5px;font-weight:700;cursor:pointer;min-height:38px}
+  .detail h2{font-family:Georgia,"Times New Roman",serif;font-size:24px;margin:10px 0 4px}
+  .detail .body{font-size:15.5px;line-height:1.6;margin:8px 0 0;white-space:pre-wrap}
+  .fields{margin-top:16px;border-top:1px solid var(--border);padding-top:10px}
+  .fields .row{display:flex;gap:12px;padding:5px 0;font-size:13.5px;border-bottom:1px solid var(--border)}
+  .fields .k{flex:0 0 108px;color:var(--dim);font-weight:700;text-transform:uppercase;font-size:11.5px;letter-spacing:.05em;padding-top:2px}
+  .fields .v{word-break:break-word}
+  .dactions{margin-top:16px;display:flex;gap:9px;flex-wrap:wrap}
+  .dactions button{border-radius:999px;padding:9px 16px;font-size:13.5px;font-weight:700;cursor:pointer;min-height:38px}
+  .dactions .edit{background:var(--accent);color:#fff;border:none}
+  .dactions .del{background:none;border:1px solid var(--border-strong);color:var(--danger)}
+  .dactions .del.armed{background:var(--danger);border-color:var(--danger);color:#fff}
+  .eform label{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);margin:13px 0 5px}
+  .eform input[type="text"],.eform select,.eform textarea{width:100%;font-size:16px;padding:10px 12px;
+           border:1px solid var(--border-strong);border-radius:10px;background:var(--bg);color:var(--ink)}
+  .eform textarea{min-height:96px;line-height:1.5}
   .notice{display:none;margin-top:14px;background:var(--accent-soft);border:1px solid var(--border-strong);
           border-radius:10px;padding:10px 14px;font-size:14px;text-align:center}
   .notice.show{display:block}
@@ -87,6 +105,7 @@
 
   <div class="notice" id="notice" role="status"></div>
 
+  <div id="listview">
   <div class="card">
     <div class="searchrow">
       <input type="text" id="q" placeholder="Search items…" autocomplete="off">
@@ -105,6 +124,9 @@
   <div class="adminbar" id="adminbar" data-ba-admin style="display:none">
     <button type="button" id="add-btn">＋ Add a sample item</button>
   </div>
+  </div><!-- /listview -->
+
+  <div id="detail" class="hidden"></div>
 
   <div class="organizer" id="organizer">
     <span id="auth-state" data-ba-state>Organizer?</span>
@@ -122,7 +144,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="buddy-admin.js?v=1"></script>
 <script>
-var BUILD = '20261217.0001';
+var BUILD = '20261217.0007';
 
 /* ════════════════════════════════════════════════════════════════════
    ★ FIREBASE CONFIG — paste your project's web config here.
@@ -278,19 +300,19 @@ function render() {
   if (sa) sa.addEventListener('click', clearFilters);
   var list = document.getElementById('list');
   list.innerHTML = visible.map(function (d) {
-    return '<div class="card item">' +
-      (isAdmin() ? '<button type="button" class="del" data-del="' + esc(d.id) + '">Delete</button>' : '') +
+    return '<div class="card item" data-open="' + esc(d.id) + '" role="button" tabindex="0" aria-label="Open ' + esc(d.title) + '">' +
       '<div class="meta">' + esc(CATEGORY_LABEL[d.category] || d.category) +
         (d.status !== 'published' ? ' · <span class="draft">' + esc(d.status) + '</span>' : '') +
         (d.deleted_at ? ' · <span class="draft">deleted</span>' : '') + '</div>' +
       '<h2>' + esc(d.title) + '</h2>' +
       (d.body ? '<p>' + esc(d.body) + '</p>' : '') +
+      '<p><span class="more">Details →</span></p>' +
       '</div>';
   }).join('');
-  list.querySelectorAll('[data-del]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      DB.remove(b.getAttribute('data-del')).then(refresh).then(function () { showNotice('Item soft-deleted — it is stamped deleted_at and hidden from the public list.'); });
-    });
+  list.querySelectorAll('[data-open]').forEach(function (card) {
+    var open = function () { openDetail(card.getAttribute('data-open')); };
+    card.addEventListener('click', open);
+    card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
   });
   var empty = document.getElementById('empty');
   if (!visible.length) {
@@ -313,7 +335,143 @@ function clearFilters() {
   document.getElementById('q-clr').classList.remove('show');
   render();
 }
-function refresh() { return DB.list(isAdmin()).then(function (items) { ITEMS = items; render(); }); }
+function refresh() {
+  return DB.list(isAdmin()).then(function (items) {
+    ITEMS = items;
+    render();
+    if (detailId) renderDetail();
+  });
+}
+
+/* ---------------- detail view ----------------
+   Hash-routed (#item=<id>, the Places/database-page pattern) so the
+   open detail survives reloads — including the self-update reload,
+   whose URL keeps the fragment. Back returns to the list exactly as
+   left: the list DOM is only hidden, never rebuilt, while a detail is
+   open, and the scroll position is saved and restored. Admin actions
+   (Edit via DB.update, Delete via DB.remove) live here, not on the
+   cards. Reads go through the same DB wrapper in both modes. */
+var detailId = null, savedScroll = 0, editing = false, delArmed = false;
+function openDetail(id) {
+  if (!detailId) savedScroll = window.scrollY || 0;
+  if (location.hash === '#item=' + encodeURIComponent(id)) { syncView(); return; }
+  location.hash = 'item=' + encodeURIComponent(id);
+}
+function syncView() {
+  var m = /#item=([^&]+)/.exec(location.hash || '');
+  var detailEl = document.getElementById('detail');
+  var listEl = document.getElementById('listview');
+  if (m) {
+    detailId = decodeURIComponent(m[1]);
+    editing = false; delArmed = false;
+    listEl.classList.add('hidden');
+    detailEl.classList.remove('hidden');
+    renderDetail();
+    window.scrollTo(0, 0);
+  } else {
+    detailId = null; editing = false; delArmed = false;
+    detailEl.classList.add('hidden');
+    listEl.classList.remove('hidden');
+    window.scrollTo(0, savedScroll);
+  }
+}
+window.addEventListener('hashchange', syncView);
+function detailRecord() {
+  for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === detailId) return ITEMS[i];
+  return null;
+}
+function fieldRow(k, v) {
+  if (v === undefined || v === null || v === '') return '';
+  return '<div class="row"><div class="k">' + esc(k) + '</div><div class="v">' + esc(String(v)) + '</div></div>';
+}
+function renderDetail() {
+  var el = document.getElementById('detail');
+  if (!el || !detailId) return;
+  var d = detailRecord();
+  if (!d) {
+    el.innerHTML = '<div class="card detail"><button type="button" class="backbtn" id="d-back">← Back to the list</button>' +
+      '<p class="body">That item isn’t available in this view — it may be a draft, deleted, or the link is stale.</p></div>';
+    document.getElementById('d-back').addEventListener('click', function () { location.hash = ''; });
+    return;
+  }
+  if (editing) { renderDetailEdit(d); return; }
+  var html = '<div class="card detail">' +
+    '<button type="button" class="backbtn" id="d-back">← Back to the list</button>' +
+    '<div class="meta" style="margin-top:12px">' + esc(CATEGORY_LABEL[d.category] || d.category) +
+      (d.status !== 'published' ? ' · <span class="draft">' + esc(d.status) + '</span>' : '') +
+      (d.deleted_at ? ' · <span class="draft">deleted</span>' : '') + '</div>' +
+    '<h2>' + esc(d.title) + '</h2>' +
+    (d.body ? '<p class="body">' + esc(d.body) + '</p>' : '') +
+    '<div class="fields">' +
+      fieldRow('ID', d.id) +
+      fieldRow('Category', CATEGORY_LABEL[d.category] || d.category) +
+      fieldRow('Status', d.status) +
+      fieldRow('Created', d.created_at) +
+      fieldRow('Updated', d.updated_at) +
+      fieldRow('Deleted', d.deleted_at) +
+    '</div>';
+  if (isAdmin()) {
+    html += '<div class="dactions">' +
+      '<button type="button" class="edit" id="d-edit">Edit</button>' +
+      (d.deleted_at ? '' : '<button type="button" class="del" id="d-del">Delete</button>') +
+      '</div>';
+  }
+  html += '</div>';
+  el.innerHTML = html;
+  document.getElementById('d-back').addEventListener('click', function () { location.hash = ''; });
+  var eb = document.getElementById('d-edit');
+  if (eb) eb.addEventListener('click', function () { editing = true; delArmed = false; renderDetail(); });
+  var db = document.getElementById('d-del');
+  if (db) db.addEventListener('click', function () {
+    if (!delArmed) {
+      delArmed = true;
+      db.classList.add('armed');
+      db.textContent = 'Tap again to confirm delete';
+      return;
+    }
+    DB.remove(d.id).then(function () {
+      location.hash = '';
+      refresh().then(function () { showNotice('Item soft-deleted — stamped deleted_at and hidden from the public list.'); });
+    });
+  });
+}
+function renderDetailEdit(d) {
+  var el = document.getElementById('detail');
+  var catOpts = CATEGORIES.map(function (c) {
+    return '<option value="' + esc(c) + '"' + (d.category === c ? ' selected' : '') + '>' + esc(CATEGORY_LABEL[c] || c) + '</option>';
+  }).join('');
+  var statOpts = ['published', 'draft'].map(function (s) {
+    return '<option value="' + s + '"' + (d.status === s ? ' selected' : '') + '>' + s + '</option>';
+  }).join('');
+  el.innerHTML = '<div class="card detail">' +
+    '<button type="button" class="backbtn" id="d-back">← Back to the list</button>' +
+    '<h2>Edit item</h2>' +
+    '<form class="eform" id="d-form">' +
+      '<label for="f-title">Title</label><input type="text" id="f-title" value="' + esc(d.title) + '">' +
+      '<label for="f-category">Category</label><select id="f-category">' + catOpts + '</select>' +
+      '<label for="f-status">Status</label><select id="f-status">' + statOpts + '</select>' +
+      '<label for="f-body">Body</label><textarea id="f-body">' + esc(d.body || '') + '</textarea>' +
+      '<div class="dactions">' +
+        '<button type="submit" class="edit">Save changes</button>' +
+        '<button type="button" class="del" id="d-cancel" style="color:var(--dim)">Cancel</button>' +
+      '</div>' +
+    '</form></div>';
+  document.getElementById('d-back').addEventListener('click', function () { location.hash = ''; });
+  document.getElementById('d-cancel').addEventListener('click', function () { editing = false; renderDetail(); });
+  document.getElementById('d-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var patch = {
+      title: document.getElementById('f-title').value.trim() || d.title,
+      category: document.getElementById('f-category').value,
+      status: document.getElementById('f-status').value,
+      body: document.getElementById('f-body').value
+    };
+    DB.update(d.id, patch).then(function () {
+      editing = false;
+      refresh().then(function () { showNotice('Saved — the wrapper’s update() wrote the changes.'); });
+    });
+  });
+}
 
 /* search: ✕ clears ONLY the search text; typing never scrolls */
 var qEl = document.getElementById('q');
@@ -372,13 +530,15 @@ DB.init().then(function (mode) {
     document.getElementById('auth-state').textContent = mode === 'live' ? 'Organizer?' : 'Sign-in activates with your Firebase config.';
     if (mode !== 'live') document.getElementById('auth-btn').classList.add('hidden');
   }
-  refresh();
+  refresh().then(syncView);
 });
 
 /* ---------------- self-update check ----------------
    The page carries its BUILD stamp; on load and on returning to the
    foreground it fetches version.txt with a no-store request and, if
    the served stamp is newer, reloads ONCE via a cache-busted URL.
+   The reload URL is built from the current href, so the fragment —
+   including an open detail view (#item=<id>) — survives the reload.
    Every ship bumps BOTH stamps (BUILD here + version.txt). */
 (function () {
   function check() {
