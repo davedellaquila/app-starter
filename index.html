@@ -144,7 +144,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="buddy-admin.js?v=1"></script>
 <script>
-var BUILD = '20261217.0007';
+var BUILD = '20261218.0021';
 
 /* ════════════════════════════════════════════════════════════════════
    ★ FIREBASE CONFIG — paste your project's web config here.
@@ -495,6 +495,17 @@ document.addEventListener('keydown', function (e) {
     e.preventDefault();
     qEl.focus();
     qEl.select();
+  }
+});
+/* Enter in the text filter lands on the results — fleet standing rule
+   (Dave, 2026-12-17): scroll to the top of the results list. Typing
+   itself never scrolls, and neither does the search ✕; Enter is the
+   deliberate trigger. */
+qEl.addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    var list = document.getElementById('list');
+    if (list) window.scrollTo({ top: Math.max(0, list.getBoundingClientRect().top + window.scrollY - 8), behavior: 'smooth' });
   }
 });
 /* pills: tapping the selected pill again deselects it → All reselects */

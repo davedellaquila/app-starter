@@ -26,7 +26,8 @@ Inherited standards, already wired: favicon set + link tags ·
 self-update check (BUILD stamp, bumped on every sync) · theme-aware
 (light/dark) styling · search at ≥16px with a bordered-circle ✕ that
 clears only the search · **Cmd-F / Ctrl-F focuses the text filter**
-(instead of the browser's native find) · a **hash-routed detail view**
+(instead of the browser's native find) · **Enter in the text filter
+scrolls to the top of the results** (typing and the ✕ never scroll) · a **hash-routed detail view**
 per record — tap a card for the full record, Back returns to the list
 with search, pills, and scroll exactly as left, the open detail
 survives the self-update reload, and admin **Edit** (the wrapper's
